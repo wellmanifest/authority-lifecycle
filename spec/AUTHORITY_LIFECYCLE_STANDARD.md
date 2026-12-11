@@ -74,6 +74,39 @@ operation or an atomic single-use admission. `maxConcurrent`, idempotency,
 revocation and receipt requirements continue to apply. Mutating effects that
 can race SHOULD use a fenced lease.
 
+### 4.1 Revision binding, revocation and fencing
+
+A use request MUST bind the exact `grantId`, `revision` and grant digest the
+caller resolved. The grant digest is `sha256:` over the canonical JSON
+(sorted keys, compact separators, UTF-8) of the grant without `history`,
+`state` and `lease`, which do not change what the grant authorizes. A request
+whose revision or digest differs from the protected current grant, or whose
+policy digest differs from protected policy, is stale and MUST fail.
+
+Revocation and the kill switch live in protected state outside the grant
+document. They MUST be evaluated before every use and every lease acquisition,
+so a grant whose document still reads `active` is refused once revoked.
+
+Every lease acquisition MUST receive a strictly higher fencing epoch for its
+lease id. A use MUST carry the current epoch, and the mutation target MUST
+refuse a write whose epoch is lower than one it has already applied, so a
+holder whose lease expired cannot overwrite a newer holder's state.
+
+`src/authority_use.py` is the reference evaluator (`evaluate_use`,
+`RevocationRegistry`, `LeaseTable`, `FencedTarget`, `fenced_mutation`). Its
+refusal codes are:
+
+| Code | Meaning |
+| --- | --- |
+| `AUTH-REVOKED-001` | grant revoked (state or registry) or kill switch engaged |
+| `AUTH-STALE-001` | request bound to another revision, digest or policy |
+| `AUTH-FENCE-001` | lease epoch not current, or lower than an applied epoch |
+| `AUTH-USE-001` | grant does not resolve, or principal/capability/resource/effect mismatch |
+| `AUTH-USE-002` | grant state is not `active` |
+| `AUTH-USE-003` | evaluation time outside the validity interval |
+| `AUTH-USE-004` | use or concurrency budget exhausted |
+| `AUTH-USE-005` | lease policy unsatisfied (missing, expired, foreign, ambiguous) |
+
 ## 5. Delegation
 
 Delegation creates a new child grant; it never mutates the parent and never
