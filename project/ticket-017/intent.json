@@ -1,0 +1,80 @@
+{
+  "schema": "new-project.intent/v3",
+  "ticket": "ticket-017",
+  "summary": "AUTH-02 revision-bound grant use, revocation and fenced leases",
+  "workstream": "integration",
+  "classification": {
+    "kind": "FEATURE",
+    "priority": "P0",
+    "origin": "health"
+  },
+  "allowedPaths": [
+    "project/ticket-017/**",
+    "TODO.md",
+    "project/TICKETS.md",
+    "spec/AUTHORITY_LIFECYCLE_STANDARD.md",
+    "src/authority_use.py",
+    "tests/test_authority_use.py"
+  ],
+  "forbiddenPaths": [
+    "project/ticket-*/user-*.md"
+  ],
+  "stacks": [],
+  "dependsOn": [],
+  "conflictsWith": [],
+  "integrationTicket": null,
+  "delivery": {
+    "acceptedBaseSha": "61d86a2e6bf9b809d4c01d6422b650c95bbee80b",
+    "targetBranch": "main",
+    "outcome": "AUTH-02: reference use-time evaluator binding each use to the exact grant revision, digest and policy; protected revocation and kill switch evaluated before every use and lease acquisition; fenced leases with monotonic epochs and a target that refuses lower-epoch writes.",
+    "nonGoals": [
+      "Protected storage, signing or receipts of the adopting runtime",
+      "Delegation use-time evaluation",
+      "Changing the grant JSON schema"
+    ],
+    "complexity": "S",
+    "estimatedMinutes": 90,
+    "budgets": {
+      "maxImplementationFiles": 3,
+      "maxAffectedComponents": 1,
+      "maxPublicInterfaceChanges": 1,
+      "maxRuntimeDependencies": 0
+    },
+    "architecture": {
+      "status": "accepted",
+      "decision": "New stdlib-only module src/authority_use.py next to authority_check; normative text in spec section 4.1; no schema change.",
+      "components": [
+        {
+          "name": "authority-use",
+          "paths": [
+            "spec/AUTHORITY_LIFECYCLE_STANDARD.md",
+            "src/authority_use.py",
+            "tests/test_authority_use.py"
+          ]
+        }
+      ],
+      "responsibilityChanges": false,
+      "interfaceChanges": [
+        "authority_use: evaluate_use, UseRequest, Decision, grant_digest, RevocationRegistry, LeaseTable, FencedTarget, fenced_mutation"
+      ],
+      "dataChanges": [],
+      "ui": {
+        "impact": "none",
+        "states": [],
+        "evidence": []
+      },
+      "rollback": "Revert the pull request; base 61d86a2e6bf9b809d4c01d6422b650c95bbee80b. authority_check and the schema are untouched."
+    },
+    "runtimeDependencies": [],
+    "validation": [
+      {
+        "criterion": "AC-01",
+        "commands": [
+          "python -m pytest -q tests",
+          "./project/governance-check.sh"
+        ],
+        "evidence": "49 passed: revoked (registry, state, kill switch) and stale (revision, digest, policy) refused; 40 concurrent writes with distinct epochs never apply an older epoch after a newer one."
+      }
+    ]
+  }
+}
